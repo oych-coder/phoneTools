@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer precision bezel ring (centered at 54,54; outer r=27, inner r=21.5 -> strictly inside 66dp safe zone) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,27 A27,27 0 1,0 54,81 A27,27 0 1,0 54,27 Z M54,32.5 A21.5,21.5 0 1,1 54,75.5 A21.5,21.5 0 1,1 54,32.5 Z" />
+
+    <!-- 12 o'clock precision north/zero index triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,35.5 L57.5,42 L50.5,42 Z" />
+
+    <!-- Central reticle pivot ring (outer r=5.2, inner r=2.6) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,48.8 A5.2,5.2 0 1,0 54,59.2 A5.2,5.2 0 1,0 54,48.8 Z M54,51.4 A2.6,2.6 0 1,1 54,56.6 A2.6,2.6 0 1,1 54,51.4 Z" />
+
+    <!-- Crosshair arms (N/S/E/W) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52.8,44 L55.2,44 L55.2,49.2 L52.8,49.2 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52.8,58.8 L55.2,58.8 L55.2,71.5 L52.8,71.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36.5,52.8 L49.2,52.8 L49.2,55.2 L36.5,55.2 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M58.8,52.8 L71.5,52.8 L71.5,55.2 L58.8,55.2 Z" />
+</vector>

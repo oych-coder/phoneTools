@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">极客硬件工具箱</string>
+    <string name="app_subtitle">精密硬件传感器与仪器仪表工作台</string>
+    <string name="action_back">返回</string>
+    <string name="action_reset">重置</string>
+    <string name="action_calibrate">校准</string>
+    <string name="action_done">完成</string>
+    <string name="action_apply">应用</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_section_core">核心仪器（已就绪）</string>
+    <string name="home_section_upcoming">扩展模块（规划中）</string>
+    <string name="home_zero_drain_hint">首页仅静默检测硬件，零后台传感器耗电</string>
+    <string name="status_in_development">开发中</string>
+    <string name="placeholder_notice">开发中，待下一阶段接入</string>
+    <string name="placeholder_return_home">返回工具箱首页</string>
+
+    <!-- 5-Category Navigation Tabs -->
+    <string name="tab_orientation">定向</string>
+    <string name="tab_measurement">测量</string>
+    <string name="tab_mechanics">力学</string>
+    <string name="tab_wireless">无线</string>
+    <string name="tab_conversion">转换</string>
+
+    <!-- Tool Names (5x3 = 15 Tools) -->
+    <string name="tool_compass">指南针</string>
+    <string name="tool_altimeter">高度计与海拔</string>
+    <string name="tool_gnss">GPS / 北斗星空图</string>
+    <string name="tool_ruler">屏幕尺子</string>
+    <string name="tool_temperature">温度监控</string>
+    <string name="tool_decibel">分贝计</string>
+    <string name="tool_spirit_level">水平仪</string>
+    <string name="tool_vibrometer">振动计</string>
+    <string name="tool_magnetometer">磁场探测</string>
+    <string name="tool_wifi">WiFi 扫描仪</string>
+    <string name="tool_ble">BLE 蓝牙调试</string>
+    <string name="tool_classic_bt">经典蓝牙</string>
+    <string name="tool_radix_converter">码制扫描与转换</string>
+    <string name="tool_currency_converter">货币换算</string>
+    <string name="tool_length_converter">长度换算</string>
+    <string name="status_pending_integration">待接入</string>
+
+    <!-- Compass -->
+    <string name="compass_calibrate_warning">请画 8 字校准</string>
+    <string name="compass_calibrate_detail">当前磁力传感器精度偏低，请手持设备在空中画 8 字形</string>
+    <string name="compass_azimuth_label">方位角</string>
+    <string name="compass_direction_label">当前朝向</string>
+    <string name="compass_magnetic_label">磁场强度</string>
+    <string name="compass_mode_fusion">旋转矢量融合</string>
+    <string name="compass_mode_fallback">加速度 + 磁力计</string>
+    <string name="compass_mode_unavailable">缺少必要传感器</string>
+    <string name="compass_unavailable_title">当前设备缺少磁力计或姿态传感器</string>
+    <string name="compass_unavailable_desc">无法计算实时地磁方位角，请检查设备硬件配置。</string>
+
+    <!-- Screen Ruler -->
+    <string name="ruler_calibration_title">屏幕像素比例校准</string>
+    <string name="ruler_bank_card_hint">标准银行卡 85.6mm 对齐校准</string>
+    <string name="ruler_bank_card_desc">将标准银行卡（长边 85.6mm）紧贴屏幕虚线框，拖动滑块使上下边缘完全对齐</string>
+    <string name="ruler_scale_factor_label">校准系数</string>
+    <string name="ruler_reset_calibration">恢复默认 1.000x</string>
+    <string name="ruler_mm_unit">mm</string>
+    <string name="ruler_cm_unit">cm</string>
+    <string name="ruler_inch_unit">in</string>
+    <string name="ruler_drag_hint">上下拖动游标线测量物体长度</string>
+
+    <!-- Altimeter -->
+    <string name="altimeter_no_barometer">当前设备未配备气压传感器，可使用 GPS 海拔对照模式</string>
+    <string name="altimeter_no_barometer_sub">气压传感器缺失时已自动禁用气压计算，避免数据失真或异常。</string>
+    <string name="altimeter_altitude_label">气压海拔</string>
+    <string name="altimeter_pressure_label">实时气压</string>
+    <string name="altimeter_relative_label">相对高度变化</string>
+    <string name="altimeter_set_zero">设为相对零点</string>
+    <string name="altimeter_clear_zero">清除相对零点</string>
+    <string name="altimeter_sea_level_title">当地海平面气压校准</string>
+    <string name="altimeter_sea_level_hint">标准大气压为 1013.25 hPa，输入当地气象台海平面气压可提升绝对海拔精度</string>
+    <string name="altimeter_sea_level_reset">恢复 1013.25</string>
+    <string name="altimeter_trend_title">海拔实时变化趋势 (m)</string>
+
+    <!-- Temperature -->
+    <string name="temp_ambient_title">环境温度传感器</string>
+    <string name="temp_ambient_missing">手机无环境温度传感器</string>
+    <string name="temp_ambient_missing_sub">当前硬件未配备独立室温探头（TYPE_AMBIENT_TEMPERATURE）</string>
+    <string name="temp_battery_title">电池 / 机身温度</string>
+    <string name="temp_battery_trend_title">机身温度实时曲线 (°C)</string>
+    <string name="temp_ext_ble_title">BLE 蓝牙温湿度计</string>
+    <string name="temp_ext_ble_stage">蓝牙广播同步</string>
+    <string name="temp_ext_ble_desc">支持直连标准 BLE 广播协议及 GATT 蓝牙温湿度传感器实时数据</string>
+    <string name="temp_ext_weather_title">室外气象温度</string>
+    <string name="temp_ext_weather_stage">实时气象同步</string>
+    <string name="temp_ext_weather_desc">结合定位与实时气象接口同步当地室外气温、体感温度与湿度</string>
+
+    <!-- Spirit Level -->
+    <string name="level_mode_bullseye">360° 平面双轴</string>
+    <string name="level_mode_vial">单轴数字水准管</string>
+    <string name="level_locked_horizontal">水平锁定 0.0°</string>
+    <string name="level_locked_vertical">垂直锁定 90.0°</string>
+    <string name="level_locked_relative">相对零点锁定</string>
+    <string name="level_action_hold">HOLD</string>
+    <string name="level_action_zero">ZERO</string>
+    <string name="level_sound_on">关闭米沃奇声学引导</string>
+    <string name="level_sound_off">开启米沃奇声学引导</string>
+    <string name="level_audio_standby">声学引导待机 · 进入 ±10° 触发</string>
+    <string name="level_audio_held">HOLD 已静音 · 解除后恢复引导</string>
+    <string name="level_audio_low_pitch">◄ 左侧低音逼近</string>
+    <string name="level_audio_high_pitch">右侧高音逼近 ►</string>
+    <string name="level_audio_radial">平面零点逼近</string>
+    <string name="level_audio_double_beep_lock">滴-噔双音锁定 · 2s 循环</string>
+    <string name="level_unavailable_title">当前设备缺少姿态或重力传感器</string>
+    <string name="level_unavailable_desc">无法实时解算倾角与水平姿态，请检查设备硬件配置。</string>
+
+    <!-- Vibrometer -->
+    <string name="vibro_pause">暂停采集</string>
+    <string name="vibro_resume">继续采集</string>
+    <string name="vibro_reset_peak">重置峰值</string>
+    <string name="vibro_three_axis_toggle">三轴叠加</string>
+    <string name="vibro_unavailable_title">当前设备缺少加速度传感器</string>
+    <string name="vibro_unavailable_desc">无法采样线性振动加速度，请检查设备硬件配置。</string>
+
+    <!-- Magnetometer -->
+    <string name="mag_threshold_settings">阈值设置</string>
+    <string name="mag_threshold_sheet_title">磁场报警阈值调节</string>
+    <string name="mag_threshold_sheet_desc">地球正常背景磁场约 45~55 μT。当探测值超过设定阈值时，曲线转为国际橙并触发周期性轻震提示。</string>
+    <string name="mag_vibrate_on">关闭震动提示</string>
+    <string name="mag_vibrate_off">开启震动提示</string>
+    <string name="mag_unavailable_title">当前设备缺少磁力计传感器</string>
+    <string name="mag_unavailable_desc">无法检测周围磁通量密度与金属干扰，请检查设备硬件配置。</string>
+
+    <!-- Barcode / 2D Code Display & Scanner -->
+    <string name="barcode_mode_scan">扫码解析</string>
+    <string name="barcode_mode_generate">制码转换</string>
+    <string name="barcode_scan_album">相册识图</string>
+    <string name="barcode_scan_torch">手电筒</string>
+    <string name="barcode_scan_hint">对准二维码、Data Matrix 或条形码自动识别</string>
+    <string name="barcode_scan_copy">一键复制</string>
+    <string name="barcode_scan_copied">已复制</string>
+    <string name="barcode_scan_convert">转码显示</string>
+    <string name="barcode_scan_continue">继续扫描</string>
+    <string name="barcode_scan_no_code_in_image">未在所选图片中识别到二维码或条形码</string>
+    <string name="barcode_camera_permission_title">需要相机权限</string>
+    <string name="barcode_camera_permission_desc">离线摄像头扫码仅在本地实时解析码制内容，不上传任何画面。请授予相机权限，或直接使用相册识图。</string>
+    <string name="barcode_camera_grant">授予相机权限</string>
+    <string name="barcode_camera_open_settings">前往系统设置</string>
+    <string name="barcode_action_edit">编辑内容</string>
+    <string name="barcode_action_fullscreen">全屏高亮</string>
+    <string name="barcode_action_favorites">收藏</string>
+    <string name="barcode_copy_content">复制明文内容</string>
+    <string name="barcode_paste">粘贴</string>
+    <string name="barcode_clear">清空</string>
+
+    <!-- Currency Converter -->
+    <string name="currency_refresh_rates">刷新实时汇率</string>
+    <string name="currency_swap_action">快捷互换币种</string>
+
+    <!-- Length Converter -->
+    <string name="length_swap_action">快捷互换长度单位</string>
+</resources>

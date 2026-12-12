@@ -1,0 +1,6 @@
+{
+  "name": "极客硬件工具箱",
+  "description": "个人专用深色精密仪器风安卓硬件工具箱，集成指南针、屏幕尺子、气压高度计与温度监控等原生传感器工具。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
