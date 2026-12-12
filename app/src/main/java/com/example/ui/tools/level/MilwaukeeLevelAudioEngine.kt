@@ -13,15 +13,17 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Acoustic guidance zones faithfully reproducing Milwaukee REDSTICK™ Digital Levels:
+ * Acoustic guidance zones faithfully reproducing Milwaukee REDSTICK™ Digital Levels
+ * (Operator's Manual 58-14-0575D1 + PINPOINT™ demo audio behavior):
  * - Silent outside ±10° of target (0°, 90°, or ZERO/PIN custom reference)
- * - Gentle approach pips in 5°..10°, with a distinct cadence jump upon entering ±5° accelerating
- *   into high-frequency rapid-fire single pips ("di-di-di-di...") immediately outside lock tolerance
- * - Single-axis directional dual pitch (lower pitch on negative side, higher on positive side)
- * - Instant stop of rapid pips upon entering ±0.2° tolerance, switching to a crisp ascending
- *   two-tone piezo chime ("di-deng": C7 2093 Hz -> F7 2794 Hz), identical to the sound-on ready chime
- * - Sustained hold in tolerance repeats the ascending "di-deng" chime every ~2.0 seconds instead of
- *   a harsh continuous whine, with tight exit hysteresis synced to visual lock state
+ * - Slow heads-up pips in 5°..10° (560 ms -> 440 ms), with a distinct tempo jump inside ±5°
+ *   accelerating smoothly to crisp, countable rapid single pips ("di-di-di-di...", ~105 ms)
+ * - Pitch shifts cleanly when crossing 0°/90° in single-axis vial mode (1480 Hz vs 1760 Hz)
+ * - Instant stop of rapid pips on entering ±0.2° tolerance, switching immediately to a crisp
+ *   ascending two-tone piezo chime ("di-deng": C7 2093 Hz -> F7 2794 Hz), identical to the
+ *   sound-on ready chime
+ * - Sustained hold within tolerance repeats the ascending "di-deng" chime every ~2.0 seconds
+ *   (no harsh continuous whine), using 0.35° exit hysteresis to stay steady during handheld work
  */
 enum class LevelAudioZone {
     SILENT,
@@ -39,7 +41,8 @@ data class LevelAudioCue(
 
 /**
  * Real-time, click-free 44.1 kHz PCM AudioTrack synthesizer for Milwaukee-style level guidance.
- * Uses generation-isolated daemon threads strictly while sound is enabled, unheld, and active.
+ * Uses odd-harmonic piezo-buzzer synthesis and generation-isolated daemon threads strictly while
+ * sound is enabled, unheld, and active.
  */
 class MilwaukeeLevelAudioEngine {
 
@@ -67,43 +70,45 @@ class MilwaukeeLevelAudioEngine {
 
         const val AUDIO_CAPTURE_RANGE_DEG = 10.0f
         const val AUDIO_RAPID_ZONE_DEG = 5.0f
-        // Tight exit hysteresis prevents micro-chatter at 0.20° while staying synced with visual lock
-        private const val LOCK_EXIT_HYSTERESIS_DEG = 0.25f
+        // Balanced handheld exit hysteresis prevents chatter while releasing promptly when tilted away
+        const val LOCK_EXIT_HYSTERESIS_DEG = 0.35f
 
-        // Crisp high-frequency industrial piezo approach tones
-        const val FREQ_LOW_SIDE_HZ = 1661.2      // G#6 — negative / left side low
-        const val FREQ_RADIAL_HZ = 1864.7        // A#6 — 360° flat bullseye radial approach
-        const val FREQ_HIGH_SIDE_HZ = 2093.0     // C7  — positive / right side low (distinct shift across 0°/90°)
+        // Crisp piezo-buzzer approach frequencies (all cleanly below the confirmation chime)
+        const val FREQ_LOW_SIDE_HZ = 1480.0      // F#6 — negative / left side low
+        const val FREQ_RADIAL_HZ = 1661.2        // G#6 — 360° flat bullseye radial approach
+        const val FREQ_HIGH_SIDE_HZ = 1760.0     // A6  — positive / right side low (clear shift across 0°/90°)
 
-        // Crisp ascending two-tone confirmation chime ("di-deng"): rising perfect 4th (C7 -> F7)
-        const val FREQ_CHIME_LOW_HZ = 2093.0     // C7 — first note ("滴")
-        const val FREQ_CHIME_HIGH_HZ = 2793.8    // F7 — second note ("噔")
+        // Crisp ascending two-tone confirmation chime ("di-deng"): pure perfect 4th (C7 -> F7)
+        const val FREQ_CHIME_LOW_HZ = 2093.0     // C7 — first note ("滴"), clearly above all approach tones
+        const val FREQ_CHIME_HIGH_HZ = 2793.8    // F7 — second note ("噔"), bright ascending confirmation
 
-        // Crisp buzzer timing for ascending "di-deng" & ~2.0 s repeat cycle while held on target
-        const val CHIME_NOTE1_MS = 68.0
-        const val CHIME_GAP_MS = 45.0
-        const val CHIME_NOTE2_MS = 92.0
-        private const val CHIME_NOTE2_START_MS = CHIME_NOTE1_MS + CHIME_GAP_MS
-        private const val CHIME_TOTAL_MS = CHIME_NOTE2_START_MS + CHIME_NOTE2_MS
-        private const val LOCK_ENTRY_MUTE_MS = 14.0
-        private const val READY_TO_LOCK_GAP_MS = 55.0
+        // Snappy, unmistakable two-beat timing ("滴-噔") & ~2.0 s repeat cycle while held on target
+        const val CHIME_NOTE1_MS = 70.0
+        const val CHIME_GAP_MS = 50.0
+        const val CHIME_NOTE2_MS = 105.0
+        internal const val CHIME_NOTE2_START_MS = CHIME_NOTE1_MS + CHIME_GAP_MS
+        internal const val CHIME_TOTAL_MS = CHIME_NOTE2_START_MS + CHIME_NOTE2_MS
+        // Immediate clean cut if an approach pip was mid-flight (no sluggish delay)
+        private const val LOCK_ENTRY_MUTE_MS = 16.0
+        private const val READY_TO_LOCK_GAP_MS = 65.0
+        // Cold-start silent lead-in lets Android speaker amplifier wake up so Note 1 is never clipped
+        private const val TRACK_WARMUP_MS = 50.0
         const val LOCK_REPEAT_INTERVAL_MS = 2000.0
 
-        private const val PULSE_AMPLITUDE = 0.46
-        private const val CHIME_AMPLITUDE = 0.48
+        private const val PULSE_AMPLITUDE = 0.44
+        private const val CHIME_AMPLITUDE = 0.46
 
         /**
-         * Analytical pitch-locked buzzer envelope for the ascending "di-deng" chime (C7 -> F7).
-         * Both notes hold full crisp piezo presence with clean 2.5 ms attack and 7–8 ms raised-cosine
-         * release tails (zero clicks, zero pitch-bend chirp, zero soft bell fade).
+         * Analytical pitch-locked piezo envelope for the ascending "di-deng" chime (C7 -> F7).
+         * Both notes hold crisp hardware-buzzer sustain with fast 2 ms attack and 5–6 ms cosine release.
          */
-        private fun evaluateChimeEnvelope(tMs: Double): Pair<Double, Double> {
+        internal fun evaluateChimeEnvelope(tMs: Double): Pair<Double, Double> {
             return when {
                 tMs < 0.0 -> 0.0 to FREQ_CHIME_LOW_HZ
                 tMs < CHIME_NOTE1_MS -> {
-                    val releaseMs = 7.0
+                    val releaseMs = 5.0
                     val env = when {
-                        tMs < 2.5 -> tMs / 2.5
+                        tMs < 2.0 -> tMs / 2.0
                         tMs <= CHIME_NOTE1_MS - releaseMs -> 1.0
                         else -> {
                             val d = ((tMs - (CHIME_NOTE1_MS - releaseMs)) / releaseMs).coerceIn(0.0, 1.0)
@@ -115,9 +120,9 @@ class MilwaukeeLevelAudioEngine {
                 tMs < CHIME_NOTE2_START_MS -> 0.0 to FREQ_CHIME_HIGH_HZ
                 tMs < CHIME_TOTAL_MS -> {
                     val u = tMs - CHIME_NOTE2_START_MS
-                    val releaseMs = 8.0
+                    val releaseMs = 6.0
                     val env = when {
-                        u < 2.5 -> u / 2.5
+                        u < 2.0 -> u / 2.0
                         u <= CHIME_NOTE2_MS - releaseMs -> 1.0
                         else -> {
                             val d = ((u - (CHIME_NOTE2_MS - releaseMs)) / releaseMs).coerceIn(0.0, 1.0)
@@ -191,17 +196,17 @@ class MilwaukeeLevelAudioEngine {
                 AUDIO_CAPTURE_RANGE_DEG
             )
             return if (clamped > AUDIO_RAPID_ZONE_DEG) {
-                // Outer approach zone (5°..10°): slow heads-up cadence (440 ms .. 560 ms)
+                // Outer 5°..10° zone: calm steady heads-up beats (440 ms .. 560 ms)
                 val t = (clamped - AUDIO_RAPID_ZONE_DEG) / (AUDIO_CAPTURE_RANGE_DEG - AUDIO_RAPID_ZONE_DEG)
                 440.0 + t * 120.0
             } else {
-                // Inner ±5° Milwaukee zone: distinct speed-up at 5° (300 ms) ramping steeply to
-                // rapid-fire single pips (65 ms, ~15 Hz "di-di-di-di...") right outside tolerance
+                // Inner ±5° Milwaukee zone: distinct jump faster (280 ms) accelerating to crisp,
+                // countable rapid single pips (105 ms, ~9.5 Hz "di-di-di-di...") right outside tolerance
                 val span = (AUDIO_RAPID_ZONE_DEG - SpiritLevelViewModel.PRECISION_LOCK_TOLERANCE_DEG)
                     .coerceAtLeast(0.1f)
                 val t = ((clamped - SpiritLevelViewModel.PRECISION_LOCK_TOLERANCE_DEG) / span)
                     .coerceIn(0f, 1f)
-                65.0 + t.toDouble().pow(0.68) * 235.0
+                105.0 + t.toDouble().pow(0.75) * 175.0
             }
         }
     }
@@ -359,12 +364,14 @@ class MilwaukeeLevelAudioEngine {
             // When user toggles audio ON, emit the identical ascending "di-deng" ready chime once atomically
             var playingReadyChime = playReadyChime
             var readyChimeElapsedMs = 0.0
+            // Write brief silence right after track.play() so cold-start amp wake-up never swallows Note 1
+            var trackWarmUpRemainingMs = TRACK_WARMUP_MS
 
             val twoPiOverSr = (2.0 * PI) / SAMPLE_RATE
             val sampleDurationMs = 1000.0 / SAMPLE_RATE
-            // Crisp 2.5 ms attack / 5.5 ms release envelope for rapid single pips
-            val approachAttackStep = 1.0 / (0.0025 * SAMPLE_RATE)
-            val approachReleaseStep = 1.0 / (0.0055 * SAMPLE_RATE)
+            // Crisp 2.0 ms attack / 5.0 ms release envelope for rapid hardware-buzzer single pips
+            val approachAttackStep = 1.0 / (0.0020 * SAMPLE_RATE)
+            val approachReleaseStep = 1.0 / (0.0050 * SAMPLE_RATE)
 
             try {
                 track.play()
@@ -382,12 +389,12 @@ class MilwaukeeLevelAudioEngine {
                     val inLockTolerance = snap.isPrecisionLocked ||
                         absErr <= SpiritLevelViewModel.PRECISION_LOCK_TOLERANCE_DEG
 
-                    if (!playingReadyChime) {
+                    if (trackWarmUpRemainingMs <= 0.0 && !playingReadyChime) {
                         val lockChimeInFlight = isLockedLatched &&
                             (lockEntryMuteRemainingMs > 0.0 || lockCycleElapsedMs < CHIME_TOTAL_MS)
 
                         if (!isLockedLatched && inLockTolerance) {
-                            // Instant transition from rapid single pips into ascending "di-deng" chime
+                            // Immediately stop rapid pips and transition straight into ascending "di-deng"
                             isLockedLatched = true
                             lockCycleElapsedMs = 0.0
                             approachCycleMs = 0.0
@@ -398,7 +405,6 @@ class MilwaukeeLevelAudioEngine {
                         } else if (isLockedLatched && !lockChimeInFlight &&
                             !snap.isPrecisionLocked && absErr >= LOCK_EXIT_HYSTERESIS_DEG
                         ) {
-                            // Exit locked 2.0 s loop once outside tight hysteresis so audio matches visual state
                             isLockedLatched = false
                             approachCycleMs = 0.0
                             approachGain = 0.0
@@ -428,25 +434,28 @@ class MilwaukeeLevelAudioEngine {
                         500.0
                     }
 
-                    // Keep single pips crisp and distinct even at maximum 65 ms rapid-fire cadence
+                    // Crisp piezo pip width (55 ms far, 45 -> 36 ms inside ±5°) so rapid pips stay distinct
                     val pulseWidthMs = if (!isLockedLatched && !playingReadyChime && inCaptureZone) {
                         if (absErr > AUDIO_RAPID_ZONE_DEG) {
-                            48.0
+                            55.0
                         } else {
                             val norm = ((absErr - SpiritLevelViewModel.PRECISION_LOCK_TOLERANCE_DEG) /
                                 (AUDIO_RAPID_ZONE_DEG - SpiritLevelViewModel.PRECISION_LOCK_TOLERANCE_DEG))
                                 .coerceIn(0f, 1f)
-                            26.0 + norm * 18.0
+                            36.0 + norm * 9.0
                         }
                     } else {
-                        44.0
+                        48.0
                     }
 
                     for (i in 0 until CHUNK_SAMPLES) {
                         var sampleGain = 0.0
                         var sampleFreq = FREQ_CHIME_LOW_HZ
 
-                        if (playingReadyChime) {
+                        if (trackWarmUpRemainingMs > 0.0) {
+                            trackWarmUpRemainingMs = (trackWarmUpRemainingMs - sampleDurationMs).coerceAtLeast(0.0)
+                            sampleGain = 0.0
+                        } else if (playingReadyChime) {
                             val (chimeGain, chimeFreq) = evaluateChimeEnvelope(readyChimeElapsedMs)
                             sampleGain = chimeGain
                             sampleFreq = chimeFreq
@@ -471,7 +480,7 @@ class MilwaukeeLevelAudioEngine {
                             }
                         } else if (isLockedLatched) {
                             if (lockEntryMuteRemainingMs > 0.0) {
-                                // Smoothly cut any trailing approach pip at its original pitch, then hold brief gap
+                                // Smoothly cut any trailing approach pip at its original pitch, then start chime
                                 if (approachGain > 0.0) {
                                     approachGain = (approachGain - approachReleaseStep).coerceAtLeast(0.0)
                                 }
@@ -489,12 +498,11 @@ class MilwaukeeLevelAudioEngine {
                                 sampleFreq = chimeFreq
                                 lockCycleElapsedMs += sampleDurationMs
                                 if (lockCycleElapsedMs >= LOCK_REPEAT_INTERVAL_MS) {
-                                    if (inLockTolerance) {
-                                        // Still stably within tolerance -> repeat ascending "di-deng" every ~2.0 s
+                                    if (inLockTolerance || absErr < LOCK_EXIT_HYSTERESIS_DEG) {
+                                        // Still stably held within tolerance -> repeat ascending "di-deng" every ~2.0 s
                                         lockCycleElapsedMs -= LOCK_REPEAT_INTERVAL_MS
                                         phase = 0.0
                                     } else {
-                                        // No longer within tolerance at repeat boundary -> exit lock cleanly
                                         isLockedLatched = false
                                         lockCycleElapsedMs = 0.0
                                         approachCycleMs = 0.0
@@ -528,10 +536,10 @@ class MilwaukeeLevelAudioEngine {
                         }
 
                         if (sampleGain > 0.0005) {
-                            // Crisp piezo-transducer harmonic signature (fundamental + subtle 2nd/3rd harmonics)
-                            val wave = 0.84 * sin(phase) +
-                                0.11 * sin(2.0 * phase) +
-                                0.05 * sin(3.0 * phase)
+                            // Authentic dry piezo-buzzer odd-harmonic timbre (1st + 3rd + 5th harmonics)
+                            val wave = 0.76 * sin(phase) +
+                                0.20 * sin(3.0 * phase) +
+                                0.06 * sin(5.0 * phase)
                             val sampleInt = (wave * sampleGain * Short.MAX_VALUE)
                                 .toInt()
                                 .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
